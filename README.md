@@ -111,14 +111,12 @@ wails build -platform windows/amd64 -ldflags "-H windowsgui"
 
 **Windows 安裝包（Inno Setup 6，版本 v0.5.0）**
 
-```powershell
-& "C:\Users\Aneter-MiniPC\AppData\Local\Programs\Inno Setup 6\ISCC.exe" installer\GoYouTube.iss
-# → installer\output\GoYouTube-Setup-v0.5.0.exe
-```
-
-`installer\GoYouTube.iss` 會：以 `LICENSE.md` 當授權頁（安裝時需同意）、把
-`build/bin/GoYouTube.exe` 裝進 Program Files、建開始選單與桌面捷徑、
-版本標為 v0.5.0。
+安裝包已由維護者建置好，到 [GitHub Releases](https://github.com/aneterw/GoYouTube/releases)
+下載 `GoYouTube-Setup-v0.5.0.exe` 即可。若要自行重建，安裝
+[Inno Setup 6](https://jrsoftware.org/isinfo.php) 後執行 `iscc installer\GoYouTube.iss`
+（輸出 `installer\output\GoYouTube-Setup-v0.5.0.exe`）。該腳本會：以
+`LICENSE.md` 當授權頁（安裝時需同意）、把 `build/bin/GoYouTube.exe` 裝進
+Program Files、建開始選單與桌面捷徑、版本標為 v0.5.0。
 
 **發佈到 GitHub Release**
 
@@ -138,6 +136,26 @@ gh release create v0.5.0 installer\output\GoYouTube-Setup-v0.5.0.exe --title "Go
 
 本專案以 [MIT License](LICENSE.md) 授權；該授權檔內含繁中／英雙語的使用同意條款
 與免責聲明。**安裝或使用本軟體即代表您已閱讀並同意。**
+
+### 致謝
+
+本專案得以完成，感謝以下開源專案與技術：
+
+- [Wails v2](https://wails.io/) — Go 跨平台桌面應用框架，讓本專案能用 Go 撰寫原生
+  Windows 客戶端。
+- [Go](https://go.dev) — 實作語言，編譯快、執行效率高。
+- [modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite) — 純 Go 的 SQLite 驅動，
+  無 CGO 即可在本機儲存搜尋歷史與 API Key。
+- [Vite](https://vite.dev/) 與 [TypeScript](https://www.typescriptlang.org/) — 前端
+  建置與型別安全。
+- [YouTube Iframe Player API](https://developers.google.com/youtube/iframe) —
+  內建播放器。
+- [SponsorBlock](https://sponsor.ajay.app) — 免廣告跳過片段資料庫（「以 mpv 免廣告
+  播放」功能）。
+- [mpv](https://mpv.io/) — 使用者自裝的外部播放器（選用功能）。
+- [Inno Setup](https://jrsoftware.org/isinfo.php) — Windows 安裝包建置工具。
+
+對上述專案的開發團隊致以誠摯謝意。
 
 ---
 
@@ -233,12 +251,12 @@ wails build -platform windows/amd64 -ldflags "-H windowsgui"
 
 **Windows installer (Inno Setup 6, version 0.5.0):**
 
-```powershell
-& "C:\Users\Aneter-MiniPC\AppData\Local\Programs\Inno Setup 6\ISCC.exe" installer\GoYouTube.iss
-# → installer\output\GoYouTube-Setup-v0.5.0.exe
-```
-
-The script uses `LICENSE.md` as the license page (user must accept), installs
+The installer is prebuilt — download `GoYouTube-Setup-v0.5.0.exe` from
+[Releases](https://github.com/aneterw/GoYouTube/releases). To rebuild it
+yourself, install [Inno Setup 6](https://jrsoftware.org/isinfo.php) and run
+`iscc installer\GoYouTube.iss` (outputs
+`installer\output\GoYouTube-Setup-v0.5.0.exe`). The script uses
+`LICENSE.md` as the license page (user must accept), installs
 `build/bin/GoYouTube.exe` into Program Files, creates Start-menu and desktop
 shortcuts, and stamps version 0.5.0.
 
@@ -262,3 +280,26 @@ gh release create v0.5.0 installer\output\GoYouTube-Setup-v0.5.0.exe --title "Go
 Licensed under the [MIT License](LICENSE.md), which includes the bilingual
 (TC/EN) usage-consent terms and disclaimer. **By installing or using this
 software you accept those terms.**
+
+### Acknowledgements
+
+This project would not be possible without the following open-source projects
+and technologies:
+
+- [Wails v2](https://wails.io/) — the Go desktop framework that makes a
+  native Windows client in Go possible.
+- [Go](https://go.dev) — the implementation language: fast to compile,
+  fast at runtime.
+- [modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite) — a pure-Go
+  SQLite driver, storing search history and the API key locally with no CGO.
+- [Vite](https://vite.dev/) and [TypeScript](https://www.typescriptlang.org/)
+  — frontend build and type safety.
+- [YouTube Iframe Player API](https://developers.google.com/youtube/iframe)
+  — the embedded player.
+- [SponsorBlock](https://sponsor.ajay.app) — skip-segment database powering
+  the ad-free mpv playback feature.
+- [mpv](https://mpv.io/) — user-supplied external player (optional feature).
+- [Inno Setup](https://jrsoftware.org/isinfo.php) — the Windows installer
+  build tool.
+
+With sincere thanks to the teams behind all of the above.
