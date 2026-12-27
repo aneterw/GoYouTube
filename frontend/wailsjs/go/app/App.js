@@ -18,6 +18,10 @@ export function GetChannelVideos(arg1, arg2) {
   return window['go']['app']['App']['GetChannelVideos'](arg1, arg2);
 }
 
+export function GetLanguage() {
+  return window['go']['app']['App']['GetLanguage']();
+}
+
 export function InstallUpdate() {
   return window['go']['app']['App']['InstallUpdate']();
 }
@@ -26,12 +30,24 @@ export function ListHistory() {
   return window['go']['app']['App']['ListHistory']();
 }
 
+export function LoadSearchSession() {
+  return window['go']['app']['App']['LoadSearchSession']();
+}
+
 export function PlayExternalMPV(arg1) {
   return window['go']['app']['App']['PlayExternalMPV'](arg1);
 }
 
 export function SaveAPIKey(arg1) {
   return window['go']['app']['App']['SaveAPIKey'](arg1);
+}
+
+export function SaveLanguage(arg1) {
+  return window['go']['app']['App']['SaveLanguage'](arg1);
+}
+
+export function SaveSearchSession(arg1) {
+  return window['go']['app']['App']['SaveSearchSession'](arg1);
 }
 
 export function Search(arg1, arg2) {

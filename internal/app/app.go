@@ -2,9 +2,11 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"strings"
+	"sync"
 
 	"GoYouTube/internal/player"
 	"GoYouTube/internal/storage"
@@ -13,10 +15,12 @@ import (
 )
 
 type App struct {
-	ctx      context.Context
-	yt       *youtube.Client
-	history  *storage.HistoryRepo
-	updater  *updater.Manager
+	ctx         context.Context
+	yt          *youtube.Client
+	history     *storage.HistoryRepo
+	updater     *updater.Manager
+	mu          sync.Mutex
+	lastSession *SearchSession
 }
 
 func NewApp() *App {
@@ -43,6 +47,12 @@ func (a *App) Startup(ctx context.Context) {
 }
 
 func (a *App) Shutdown(ctx context.Context) {
+	a.mu.Lock()
+	session := a.lastSession
+	a.mu.Unlock()
+	if session != nil {
+		_ = a.SaveSearchSession(*session)
+	}
 	if a.history != nil && a.history.DB != nil {
 		_ = a.history.DB.Close()
 	}
@@ -127,4 +137,66 @@ func (a *App) InstallUpdate() error {
 		return fmt.Errorf("啟動更新程序失敗：%w", err)
 	}
 	return nil
+}
+
+func (a *App) GetLanguage() (string, error) {
+	if a.history == nil {
+		return "zh-TW", nil
+	}
+	lang, err := a.history.GetSetting(settingUILanguage)
+	if err != nil || !allowedLanguages[lang] {
+		return "zh-TW", nil
+	}
+	return lang, nil
+}
+
+func (a *App) SaveLanguage(lang string) error {
+	if !allowedLanguages[lang] {
+		return fmt.Errorf("不支援的語言：%s", lang)
+	}
+	if a.history == nil {
+		return nil
+	}
+	return a.history.SetSetting(settingUILanguage, lang)
+}
+
+func (a *App) LoadSearchSession() (*SearchSession, error) {
+	if a.history == nil {
+		return emptySession(), nil
+	}
+	raw, err := a.history.GetSetting(settingSearchSession)
+	if err != nil || strings.TrimSpace(raw) == "" {
+		return emptySession(), nil
+	}
+	var session SearchSession
+	if err := json.Unmarshal([]byte(raw), &session); err != nil {
+		return emptySession(), nil
+	}
+	if session.Items == nil {
+		session.Items = []youtube.Item{}
+	}
+	return &session, nil
+}
+
+func (a *App) SaveSearchSession(session SearchSession) error {
+	session.Query = strings.TrimSpace(session.Query)
+	if len(session.Items) > maxSessionItems {
+		session.Items = append([]youtube.Item(nil), session.Items[:maxSessionItems]...)
+	}
+	if session.Items == nil {
+		session.Items = []youtube.Item{}
+	}
+	raw, err := json.Marshal(session)
+	if err != nil {
+		return err
+	}
+	a.mu.Lock()
+	copySession := session
+	copySession.Items = append([]youtube.Item(nil), session.Items...)
+	a.lastSession = &copySession
+	a.mu.Unlock()
+	if a.history == nil {
+		return nil
+	}
+	return a.history.SetSetting(settingSearchSession, string(raw))
 }

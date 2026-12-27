@@ -3,6 +3,7 @@
 import {updater} from '../models';
 import {youtube} from '../models';
 import {storage} from '../models';
+import {app} from '../models';
 
 export function CheckUpdate():Promise<updater.Info>;
 
@@ -12,12 +13,20 @@ export function DeleteHistory(arg1:number):Promise<void>;
 
 export function GetChannelVideos(arg1:string,arg2:string):Promise<youtube.SearchResult>;
 
+export function GetLanguage():Promise<string>;
+
 export function InstallUpdate():Promise<void>;
 
 export function ListHistory():Promise<Array<storage.HistoryEntry>>;
 
+export function LoadSearchSession():Promise<app.SearchSession>;
+
 export function PlayExternalMPV(arg1:string):Promise<void>;
 
 export function SaveAPIKey(arg1:string):Promise<void>;
+
+export function SaveLanguage(arg1:string):Promise<void>;
+
+export function SaveSearchSession(arg1:app.SearchSession):Promise<void>;
 
 export function Search(arg1:string,arg2:string):Promise<youtube.SearchResult>;

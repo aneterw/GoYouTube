@@ -1,4 +1,12 @@
 import { HistoryEntry, SearchResult, UpdateInfo } from "./types";
+import type { MediaItem } from "./types";
+
+export interface SearchSessionPayload {
+  query: string;
+  items: MediaItem[];
+  nextPageToken: string;
+  sortNewestFirst: boolean;
+}
 
 declare global {
   interface Window {
@@ -14,6 +22,10 @@ declare global {
           PlayExternalMPV: (videoId: string) => Promise<void>;
           CheckUpdate: () => Promise<UpdateInfo>;
           InstallUpdate: () => Promise<void>;
+          GetLanguage: () => Promise<string>;
+          SaveLanguage: (lang: string) => Promise<void>;
+          LoadSearchSession: () => Promise<SearchSessionPayload>;
+          SaveSearchSession: (session: SearchSessionPayload) => Promise<void>;
         };
       };
     };
@@ -33,4 +45,8 @@ export const api = {
   playExternalMPV: (videoId: string) => appApi()!.PlayExternalMPV(videoId),
   checkUpdate: () => appApi()!.CheckUpdate(),
   installUpdate: () => appApi()!.InstallUpdate(),
+  getLanguage: () => appApi()!.GetLanguage(),
+  saveLanguage: (lang: string) => appApi()!.SaveLanguage(lang),
+  loadSearchSession: () => appApi()!.LoadSearchSession(),
+  saveSearchSession: (session: SearchSessionPayload) => appApi()!.SaveSearchSession(session),
 };
