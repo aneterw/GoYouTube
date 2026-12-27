@@ -22,6 +22,10 @@ export function GetLanguage() {
   return window['go']['app']['App']['GetLanguage']();
 }
 
+export function GetVersion() {
+  return window['go']['app']['App']['GetVersion']();
+}
+
 export function InstallUpdate() {
   return window['go']['app']['App']['InstallUpdate']();
 }

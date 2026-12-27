@@ -26,6 +26,7 @@ GoYouTube 是一個 Windows 桌面的 YouTube 搜尋客戶端，以 **Go + Wails
   「刪除所有歷史關鍵字」、隨輸入即時篩選；點舊關鍵字一鍵重搜。
 - **更新優先排序**：搜尋鍵旁的「更新優先」按鈕可將目前已載入的搜尋結果依影片
   上市時間由新到舊排序，再按一次恢復原本順序；陸續載入的新分頁也會一併納入排序。
+- **版本資訊**：「設定」頁面會顯示目前 APP 版本；有新版本時，設定鍵左側亦會出現版本徽章。
 - **自動更新提示**：啟動時自動檢查 GitHub Releases；若有新版本，設定鍵左側會顯示
   版本徽章。點擊並確認「是否要升級到最新版本？」後，會直接由倉庫下載安裝包、
   靜默更新並自動重新開啟 APP。
@@ -47,7 +48,7 @@ GoYouTube 是一個 Windows 桌面的 YouTube 搜尋客戶端，以 **Go + Wails
 **使用者（下載安裝包）**
 
 1. 到 [GitHub Releases](https://github.com/aneterw/GoYouTube/releases) 下載
-   `GoYouTube-Setup-v0.5.3.exe`。
+   `GoYouTube-Setup-v0.5.4.exe`。
 2. 執行安裝包。安裝過程會顯示授權條款（LICENSE），**點下一步即代表您已閱讀並
    同意授權條款與免責聲明**。
 3. 啟動 GoYouTube，右上角「設定」→ 貼上您的 YouTube Data API Key → 儲存。
@@ -121,19 +122,19 @@ cd frontend; npm run build; cd ..
 wails build -platform windows/amd64 -ldflags "-H windowsgui"
 ```
 
-**Windows 安裝包（Inno Setup 6，版本 v0.5.3）**
+**Windows 安裝包（Inno Setup 6，版本 v0.5.4）**
 
 安裝包已由維護者建置好，到 [GitHub Releases](https://github.com/aneterw/GoYouTube/releases)
-下載 `GoYouTube-Setup-v0.5.3.exe` 即可。若要自行重建，安裝
+下載 `GoYouTube-Setup-v0.5.4.exe` 即可。若要自行重建，安裝
 [Inno Setup 6](https://jrsoftware.org/isinfo.php) 後執行 `iscc installer\GoYouTube.iss`
-（輸出 `installer\output\GoYouTube-Setup-v0.5.3.exe`）。該腳本會：以
+（輸出 `installer\output\GoYouTube-Setup-v0.5.4.exe`）。該腳本會：以
 `LICENSE.md` 當授權頁（安裝時需同意）、把 `build/bin/GoYouTube.exe` 裝進
-Program Files、建開始選單與桌面捷徑、版本標為 v0.5.3。
+Program Files、建開始選單與桌面捷徑、版本標為 v0.5.4。
 
 **發佈到 GitHub Release**
 
 ```powershell
-gh release create v0.5.3 installer\output\GoYouTube-Setup-v0.5.3.exe --title "GoYouTube v0.5.3" --generate-notes
+gh release create v0.5.4 installer\output\GoYouTube-Setup-v0.5.4.exe --title "GoYouTube v0.5.4" --generate-notes
 ```
 
 ### 資料與隱私
@@ -192,6 +193,7 @@ Highlights:
 - **Newest-first sort.** The "更新優先" (newest first) button beside Search sorts
   the currently loaded results by publish date descending (toggle to restore);
   subsequently loaded pages are sorted too.
+- **Version display.** The current app version is shown on the Settings page.
 - **Auto-update notice.** Checks GitHub Releases at startup; a version badge
   appears left of Settings when a newer release exists. Confirming the upgrade
   prompt downloads the installer from the repo, installs it silently, and
@@ -214,7 +216,7 @@ Highlights:
 
 ### Quick Start
 
-**End users:** download `GoYouTube-Setup-v0.5.3.exe` from
+**End users:** download `GoYouTube-Setup-v0.5.4.exe` from
 [Releases](https://github.com/aneterw/GoYouTube/releases). The installer shows
 the LICENSE — clicking Next means you accept the license and disclaimer.
 Start GoYouTube, open Settings, paste your YouTube Data API key (create one at
@@ -275,21 +277,21 @@ cd frontend; npm run build; cd ..
 wails build -platform windows/amd64 -ldflags "-H windowsgui"
 ```
 
-**Windows installer (Inno Setup 6, version 0.5.3):**
+**Windows installer (Inno Setup 6, version 0.5.4):**
 
-The installer is prebuilt — download `GoYouTube-Setup-v0.5.3.exe` from
+The installer is prebuilt — download `GoYouTube-Setup-v0.5.4.exe` from
 [Releases](https://github.com/aneterw/GoYouTube/releases). To rebuild it
 yourself, install [Inno Setup 6](https://jrsoftware.org/isinfo.php) and run
 `iscc installer\GoYouTube.iss` (outputs
-`installer\output\GoYouTube-Setup-v0.5.3.exe`). The script uses
+`installer\output\GoYouTube-Setup-v0.5.4.exe`). The script uses
 `LICENSE.md` as the license page (user must accept), installs
 `build/bin/GoYouTube.exe` into Program Files, creates Start-menu and desktop
-shortcuts, and stamps version 0.5.3.
+shortcuts, and stamps version 0.5.4.
 
 **Publish to GitHub:**
 
 ```powershell
-gh release create v0.5.3 installer\output\GoYouTube-Setup-v0.5.3.exe --title "GoYouTube v0.5.3" --generate-notes
+gh release create v0.5.4 installer\output\GoYouTube-Setup-v0.5.4.exe --title "GoYouTube v0.5.4" --generate-notes
 ```
 
 ### Data & Privacy

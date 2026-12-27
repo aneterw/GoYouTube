@@ -133,6 +133,10 @@ func (a *App) InstallUpdate() error {
 	return nil
 }
 
+func (a *App) GetVersion() string {
+	return AppVersion
+}
+
 func (a *App) GetLanguage() (string, error) {
 	if a.history == nil {
 		return "zh-TW", nil

@@ -15,6 +15,8 @@ export function GetChannelVideos(arg1:string,arg2:string):Promise<youtube.Search
 
 export function GetLanguage():Promise<string>;
 
+export function GetVersion():Promise<string>;
+
 export function InstallUpdate():Promise<void>;
 
 export function ListHistory():Promise<Array<storage.HistoryEntry>>;

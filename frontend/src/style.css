@@ -163,6 +163,24 @@ body {
   background: #2d3448;
 }
 
+.settings-version-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #131722;
+  border: 1px solid #2b3244;
+  font-size: 13px;
+  color: #9aa1b2;
+}
+
+.settings-version-value {
+  color: #e6e9f0;
+  font-weight: 700;
+}
+
 .settings-language-row {
   display: flex;
   align-items: center;

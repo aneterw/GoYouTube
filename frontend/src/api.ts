@@ -22,6 +22,7 @@ declare global {
           PlayExternalMPV: (videoId: string) => Promise<void>;
           CheckUpdate: () => Promise<UpdateInfo>;
           InstallUpdate: () => Promise<void>;
+          GetVersion: () => Promise<string>;
           GetLanguage: () => Promise<string>;
           SaveLanguage: (lang: string) => Promise<void>;
           LoadSearchSession: () => Promise<SearchSessionPayload>;
@@ -45,6 +46,7 @@ export const api = {
   playExternalMPV: (videoId: string) => appApi()!.PlayExternalMPV(videoId),
   checkUpdate: () => appApi()!.CheckUpdate(),
   installUpdate: () => appApi()!.InstallUpdate(),
+  getVersion: () => appApi()!.GetVersion(),
   getLanguage: () => appApi()!.GetLanguage(),
   saveLanguage: (lang: string) => appApi()!.SaveLanguage(lang),
   loadSearchSession: () => appApi()!.LoadSearchSession(),

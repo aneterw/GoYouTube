@@ -91,7 +91,11 @@ appRoot.innerHTML = `
   <div id="settingsModal" class="settings-modal" hidden>
     <div class="settings-card">
       <h3 style="margin-top:0;" data-i18n="settingsTitle"></h3>
-      <input id="apiKeyInput" class="search-input" type="password" data-i18n-placeholder="apiKeyPlaceholder" />
+      <div class="settings-version-row">
+        <span id="versionLabel" data-i18n="versionLabel"></span>
+        <span id="versionValue" class="settings-version-value">—</span>
+      </div>
+      <input id="apiKeyInput" class="search-input" type="password" data-i18n-placeholder="apiKeyPlaceholder" style="margin-top:14px;" />
       <div class="settings-language-row">
         <label id="languageLabel" for="languageSelect" data-i18n="languageLabel"></label>
         <select id="languageSelect" class="lang-select"></select>
@@ -135,6 +139,7 @@ const playerModal = document.getElementById("playerModal") as HTMLDivElement;
 const mpvBtn = document.getElementById("mpvBtn") as HTMLButtonElement;
 const closePlayerBtn = document.getElementById("closePlayerBtn") as HTMLButtonElement;
 const settingsModal = document.getElementById("settingsModal") as HTMLDivElement;
+const versionValue = document.getElementById("versionValue") as HTMLSpanElement;
 const apiKeyInput = document.getElementById("apiKeyInput") as HTMLInputElement;
 const languageSelect = document.getElementById("languageSelect") as HTMLSelectElement;
 const settingsStatus = document.getElementById("settingsStatus") as HTMLDivElement;
@@ -222,6 +227,15 @@ async function changeLanguage(code: Lang) {
   setLanguage(code);
   applyTranslations();
   langDropdown.hidden = true;
+}
+
+async function initVersion() {
+  try {
+    const ver = await api.getVersion();
+    versionValue.textContent = ver ? (ver.startsWith("v") ? ver : `v${ver}`) : "—";
+  } catch {
+    versionValue.textContent = "—";
+  }
 }
 
 async function initLanguage() {
@@ -669,5 +683,5 @@ observer.observe(scrollSentinel);
 
 void (async () => {
   await initLanguage();
-  await Promise.all([refreshHistory(), restoreSession(), checkForUpdate()]);
+  await Promise.all([initVersion(), refreshHistory(), restoreSession(), checkForUpdate()]);
 })();
