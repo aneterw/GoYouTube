@@ -1,7 +1,8 @@
 import { api } from "./api";
 import "./style.css";
 import { HistoryEntry, MediaItem, ViewMode } from "./types";
-import { escapeHtml, formatRelativeTime } from "./utils";
+import { escapeHtml, formatRelativeTime, sortByPublishedDesc } from "./utils";
+import { Quit } from "../wailsjs/runtime/runtime";
 
 declare global {
   interface Window {
@@ -35,6 +36,8 @@ const state = {
   history: [] as HistoryEntry[],
   playSource: "search" as ViewMode,
   currentVideoId: "",
+  sortNewestFirst: false,
+  updateInfo: null as { latestVersion: string } | null,
 };
 
 let ytPlayer: { destroy?: () => void } | null = null;
@@ -52,8 +55,10 @@ appRoot.innerHTML = `
         <div id="historyDropdown" class="history-dropdown" hidden></div>
       </div>
       <button id="searchBtn" class="btn btn-primary" type="button">搜尋</button>
+      <button id="sortBtn" class="btn sort-btn" type="button" aria-pressed="false" title="依上市時間由新到舊排序目前已載入的影片">更新優先</button>
     </div>
     <div class="topbar-right">
+      <button id="updateBadgeBtn" class="update-badge" type="button" hidden></button>
       <button id="settingsBtn" class="btn" type="button">設定</button>
     </div>
   </header>
@@ -87,12 +92,26 @@ appRoot.innerHTML = `
       </div>
     </div>
   </div>
+
+  <div id="updateModal" class="settings-modal" hidden>
+    <div class="settings-card">
+      <h3 style="margin-top:0;">是否要升級到最新版本？</h3>
+      <div id="updateModalInfo" class="card-meta"></div>
+      <div id="updateStatus" class="card-meta" style="margin-top:8px;min-height:18px;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:12px;">
+        <button id="cancelUpdateBtn" class="btn" type="button">取消</button>
+        <button id="confirmUpdateBtn" class="btn btn-primary" type="button">確認升級</button>
+      </div>
+    </div>
+  </div>
 `;
 
 const searchInput = document.getElementById("searchInput") as HTMLInputElement;
 const clearInputBtn = document.getElementById("clearInputBtn") as HTMLButtonElement;
 const historyDropdown = document.getElementById("historyDropdown") as HTMLDivElement;
 const searchBtn = document.getElementById("searchBtn") as HTMLButtonElement;
+const sortBtn = document.getElementById("sortBtn") as HTMLButtonElement;
+const updateBadgeBtn = document.getElementById("updateBadgeBtn") as HTMLButtonElement;
 const settingsBtn = document.getElementById("settingsBtn") as HTMLButtonElement;
 const channelBar = document.getElementById("channelBar") as HTMLElement;
 const channelTitle = document.getElementById("channelTitle") as HTMLElement;
@@ -107,6 +126,11 @@ const apiKeyInput = document.getElementById("apiKeyInput") as HTMLInputElement;
 const settingsStatus = document.getElementById("settingsStatus") as HTMLDivElement;
 const cancelSettingsBtn = document.getElementById("cancelSettingsBtn") as HTMLButtonElement;
 const saveSettingsBtn = document.getElementById("saveSettingsBtn") as HTMLButtonElement;
+const updateModal = document.getElementById("updateModal") as HTMLDivElement;
+const updateModalInfo = document.getElementById("updateModalInfo") as HTMLDivElement;
+const updateStatus = document.getElementById("updateStatus") as HTMLDivElement;
+const cancelUpdateBtn = document.getElementById("cancelUpdateBtn") as HTMLButtonElement;
+const confirmUpdateBtn = document.getElementById("confirmUpdateBtn") as HTMLButtonElement;
 
 function decodeHtmlEntities(str: string): string {
   const textarea = document.createElement("textarea");
@@ -125,6 +149,15 @@ function mergeUniqueItems(existing: MediaItem[], incoming: MediaItem[]): MediaIt
     }
   }
   return merged;
+}
+
+function currentItems(): MediaItem[] {
+  return state.view === "channel" ? state.channelItems : state.searchItems;
+}
+
+function displayedItems(): MediaItem[] {
+  const items = currentItems();
+  return state.sortNewestFirst ? sortByPublishedDesc(items) : items;
 }
 
 function syncClearButton() {
@@ -202,7 +235,7 @@ async function runSearch(query: string) {
     const res = await api.search(trimmed, "");
     state.searchItems = mergeUniqueItems([], res.items || []);
     state.searchNextToken = res.nextPageToken || "";
-    renderGrid(state.searchItems);
+    renderGrid(displayedItems());
     await refreshHistory();
   } catch (err) {
     grid.innerHTML = `<div class="empty-state">${escapeHtml(String(err))}</div>`;
@@ -218,7 +251,7 @@ async function loadMoreSearchResults() {
     const res = await api.search(state.searchQuery, state.searchNextToken);
     state.searchItems = mergeUniqueItems(state.searchItems, res.items || []);
     state.searchNextToken = res.nextPageToken || "";
-    renderGrid(state.searchItems);
+    renderGrid(displayedItems());
   } catch (err) {
     if (state.searchItems.length === 0) {
       grid.innerHTML = `<div class="empty-state">${escapeHtml(String(err))}</div>`;
@@ -251,7 +284,7 @@ async function loadMoreChannelVideos() {
     const res = await api.getChannelVideos(state.channelId, state.channelNextToken);
     state.channelItems = mergeUniqueItems(state.channelItems, res.items || []);
     state.channelNextToken = res.nextPageToken || "";
-    renderGrid(state.channelItems);
+    renderGrid(displayedItems());
   } catch (err) {
     if (state.channelItems.length === 0) {
       grid.innerHTML = `<div class="empty-state">${escapeHtml(String(err))}</div>`;
@@ -361,7 +394,7 @@ function closePlayerAndReturn() {
   if (state.playSource === "channel") {
     state.view = "channel";
     channelBar.hidden = false;
-    renderGrid(state.channelItems);
+    renderGrid(displayedItems());
   }
 }
 
@@ -388,7 +421,7 @@ searchBtn.addEventListener("click", () => runSearch(searchInput.value));
 globalBackBtn.addEventListener("click", () => {
   state.view = "search";
   channelBar.hidden = true;
-  renderGrid(state.searchItems);
+  renderGrid(displayedItems());
 });
 closePlayerBtn.addEventListener("click", closePlayerAndReturn);
 mpvBtn.addEventListener("click", async () => {
@@ -398,6 +431,51 @@ mpvBtn.addEventListener("click", async () => {
     closePlayerAndReturn();
   } catch (err) {
     settingsStatus.textContent = "啟動 mpv 失敗：" + String(err);
+  }
+});
+
+sortBtn.addEventListener("click", () => {
+  state.sortNewestFirst = !state.sortNewestFirst;
+  sortBtn.classList.toggle("sort-active", state.sortNewestFirst);
+  sortBtn.setAttribute("aria-pressed", String(state.sortNewestFirst));
+  renderGrid(displayedItems());
+});
+
+async function checkForUpdate() {
+  try {
+    const info = await api.checkUpdate();
+    if (!info?.hasUpdate || !info.latestVersion) return;
+    state.updateInfo = { latestVersion: info.latestVersion };
+    updateBadgeBtn.innerHTML = `<span class="update-dot"></span>${escapeHtml(info.latestVersion)}`;
+    updateBadgeBtn.title = `有新版本 ${info.latestVersion}，點擊升級`;
+    updateBadgeBtn.hidden = false;
+  } catch {
+    updateBadgeBtn.hidden = true;
+  }
+}
+
+updateBadgeBtn.addEventListener("click", () => {
+  updateStatus.textContent = "";
+  updateModalInfo.textContent = state.updateInfo
+    ? `最新版本 ${state.updateInfo.latestVersion}，更新完成後將自動重新開啟 APP。`
+    : "";
+  updateModal.hidden = false;
+});
+cancelUpdateBtn.addEventListener("click", () => {
+  updateModal.hidden = true;
+});
+confirmUpdateBtn.addEventListener("click", async () => {
+  confirmUpdateBtn.disabled = true;
+  cancelUpdateBtn.disabled = true;
+  updateStatus.textContent = "正在下載並安裝最新版本，完成後將自動重新開啟 APP...";
+  try {
+    await api.installUpdate();
+    updateModal.hidden = true;
+    window.setTimeout(() => Quit(), 300);
+  } catch (err) {
+    updateStatus.textContent = "升級失敗：" + String(err);
+    confirmUpdateBtn.disabled = false;
+    cancelUpdateBtn.disabled = false;
   }
 });
 
@@ -443,3 +521,4 @@ const observer = new IntersectionObserver(
 observer.observe(scrollSentinel);
 
 refreshHistory();
+checkForUpdate();

@@ -19,6 +19,31 @@ export namespace storage {
 
 }
 
+export namespace updater {
+	
+	export class Info {
+	    currentVersion: string;
+	    latestVersion: string;
+	    assetName: string;
+	    downloadURL: string;
+	    hasUpdate: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new Info(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.currentVersion = source["currentVersion"];
+	        this.latestVersion = source["latestVersion"];
+	        this.assetName = source["assetName"];
+	        this.downloadURL = source["downloadURL"];
+	        this.hasUpdate = source["hasUpdate"];
+	    }
+	}
+
+}
+
 export namespace youtube {
 	
 	export class Item {

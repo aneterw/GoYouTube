@@ -1,3 +1,18 @@
+import type { MediaItem } from "./types";
+
+export function sortByPublishedDesc(items: MediaItem[]): MediaItem[] {
+  return [...items].sort((a, b) => {
+    const at = a.publishedAt ? Date.parse(a.publishedAt) : NaN;
+    const bt = b.publishedAt ? Date.parse(b.publishedAt) : NaN;
+    const aValid = !Number.isNaN(at);
+    const bValid = !Number.isNaN(bt);
+    if (aValid && bValid) return bt - at;
+    if (aValid) return -1;
+    if (bValid) return 1;
+    return 0;
+  });
+}
+
 export function escapeHtml(str: string): string {
   return str
     .replaceAll("&", "&amp;")

@@ -9,7 +9,7 @@ import (
 )
 
 // AppVersion is the application version stamped into the executable.
-const AppVersion = "0.5.0"
+const AppVersion = "0.5.1"
 
 func Run(assets fs.FS) error {
 	application := NewApp()

@@ -2,24 +2,28 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"strings"
 
 	"GoYouTube/internal/player"
 	"GoYouTube/internal/storage"
+	"GoYouTube/internal/updater"
 	"GoYouTube/internal/youtube"
 )
 
 type App struct {
-	ctx     context.Context
-	yt      *youtube.Client
-	history *storage.HistoryRepo
+	ctx      context.Context
+	yt       *youtube.Client
+	history  *storage.HistoryRepo
+	updater  *updater.Manager
 }
 
 func NewApp() *App {
 	apiKey := strings.TrimSpace(os.Getenv("YOUTUBE_API_KEY"))
 	return &App{
-		yt: youtube.NewClient(apiKey),
+		yt:      youtube.NewClient(apiKey),
+		updater: updater.New(AppVersion),
 	}
 }
 
@@ -88,4 +92,39 @@ func (a *App) SaveAPIKey(key string) error {
 
 func (a *App) PlayExternalMPV(videoID string) error {
 	return player.PlayWithMPV(videoID)
+}
+
+func (a *App) appContext() context.Context {
+	if a.ctx != nil {
+		return a.ctx
+	}
+	return context.Background()
+}
+
+func (a *App) CheckUpdate() (*updater.Info, error) {
+	return a.updater.Check(a.appContext())
+}
+
+func (a *App) InstallUpdate() error {
+	info, err := a.updater.Check(a.appContext())
+	if err != nil {
+		return fmt.Errorf("檢查更新失敗：%w", err)
+	}
+	if !info.HasUpdate {
+		return fmt.Errorf("目前已是最新版本")
+	}
+	installerPath, err := a.updater.Download(a.appContext(), info)
+	if err != nil {
+		return fmt.Errorf("下載最新版本失敗：%w", err)
+	}
+	currentExe, err := os.Executable()
+	if err != nil {
+		_ = os.Remove(installerPath)
+		return fmt.Errorf("取得程式路徑失敗：%w", err)
+	}
+	if err := a.updater.StartUpdate(installerPath, currentExe, os.Getpid()); err != nil {
+		_ = os.Remove(installerPath)
+		return fmt.Errorf("啟動更新程序失敗：%w", err)
+	}
+	return nil
 }

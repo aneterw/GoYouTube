@@ -24,6 +24,11 @@ GoYouTube 是一個 Windows 桌面的 YouTube 搜尋客戶端，以 **Go + Wails
 - **速度快**：Go 原生實作，啟動快、搜尋快；卡片顯示縮圖、時長、上傳時間。
 - **關鍵字搜尋 + 歷史下拉**：搜尋框內建 SQLite 歷史關鍵字下拉——單筆 `×` 刪除、
   「刪除所有歷史關鍵字」、隨輸入即時篩選；點舊關鍵字一鍵重搜。
+- **更新優先排序**：搜尋鍵旁的「更新優先」按鈕可將目前已載入的搜尋結果依影片
+  上市時間由新到舊排序，再按一次恢復原本順序；陸續載入的新分頁也會一併納入排序。
+- **自動更新提示**：啟動時自動檢查 GitHub Releases；若有新版本，設定鍵左側會顯示
+  版本徽章。點擊並確認「是否要升級到最新版本？」後，會直接由倉庫下載安裝包、
+  靜默更新並自動重新開啟 APP。
 - **卡片直進頻道**：每格卡片下方的頻道名稱就是入口，點一下進入該頻道頁面；
   頻道影片新到舊排序、每頁 30 筆、向下滾動自動載入更多。
 - **內建播放器**：點卡片即以 1440×900 播放器播放；影片結束自動關閉並返回頻道
@@ -38,7 +43,7 @@ GoYouTube 是一個 Windows 桌面的 YouTube 搜尋客戶端，以 **Go + Wails
 **使用者（下載安裝包）**
 
 1. 到 [GitHub Releases](https://github.com/aneterw/GoYouTube/releases) 下載
-   `GoYouTube-Setup-v0.5.0.exe`。
+   `GoYouTube-Setup-v0.5.1.exe`。
 2. 執行安裝包。安裝過程會顯示授權條款（LICENSE），**點下一步即代表您已閱讀並
    同意授權條款與免責聲明**。
 3. 啟動 GoYouTube，右上角「設定」→ 貼上您的 YouTube Data API Key → 儲存。
@@ -99,6 +104,7 @@ go test -race ./...      # 競態偵測
 4. 歷史下拉：單筆刪除、全清；重啟後歷史仍在
    （存於 `%APPDATA%\GoYouTube\history.db`）。
 5. 「以 mpv 免廣告播放」：PATH 無 `mpv` 時應顯示啟動失敗訊息。
+6. 「更新優先」：載入多頁搜尋結果後點擊，應依上市時間由新到舊排列；再點一次恢復原順序。
 
 ### 如何形成新的執行檔與安裝包
 
@@ -109,19 +115,19 @@ cd frontend; npm run build; cd ..
 wails build -platform windows/amd64 -ldflags "-H windowsgui"
 ```
 
-**Windows 安裝包（Inno Setup 6，版本 v0.5.0）**
+**Windows 安裝包（Inno Setup 6，版本 v0.5.1）**
 
 安裝包已由維護者建置好，到 [GitHub Releases](https://github.com/aneterw/GoYouTube/releases)
-下載 `GoYouTube-Setup-v0.5.0.exe` 即可。若要自行重建，安裝
+下載 `GoYouTube-Setup-v0.5.1.exe` 即可。若要自行重建，安裝
 [Inno Setup 6](https://jrsoftware.org/isinfo.php) 後執行 `iscc installer\GoYouTube.iss`
-（輸出 `installer\output\GoYouTube-Setup-v0.5.0.exe`）。該腳本會：以
+（輸出 `installer\output\GoYouTube-Setup-v0.5.1.exe`）。該腳本會：以
 `LICENSE.md` 當授權頁（安裝時需同意）、把 `build/bin/GoYouTube.exe` 裝進
-Program Files、建開始選單與桌面捷徑、版本標為 v0.5.0。
+Program Files、建開始選單與桌面捷徑、版本標為 v0.5.1。
 
 **發佈到 GitHub Release**
 
 ```powershell
-gh release create v0.5.0 installer\output\GoYouTube-Setup-v0.5.0.exe --title "GoYouTube v0.5.0" --generate-notes
+gh release create v0.5.1 installer\output\GoYouTube-Setup-v0.5.1.exe --title "GoYouTube v0.5.1" --generate-notes
 ```
 
 ### 資料與隱私
@@ -129,7 +135,8 @@ gh release create v0.5.0 installer\output\GoYouTube-Setup-v0.5.0.exe --title "Go
 - 本機只有一個 SQLite 檔：`%APPDATA%\GoYouTube\history.db`
   （搜尋歷史 + 儲存的 API Key）。刪掉它即重置。
 - 網路請求只送往 `googleapis.com`（YouTube Data API）、`youtube-nocookie.com`
-  （播放器）；mpv 免廣告模式另呼叫 `sponsor.ajay.app`。
+  （播放器）、`api.github.com` 與 `github.com`（版本檢查與自動更新）；mpv 免廣告
+  模式另呼叫 `sponsor.ajay.app`。
 - 無任何遥測。
 
 ### 授權與免責聲明
@@ -176,6 +183,13 @@ Highlights:
   duration, and upload date.
 - **Search + history dropdown.** SQLite-backed keyword history with per-entry
   delete, clear-all, and live filtering; click a past keyword to re-run it.
+- **Newest-first sort.** The "更新優先" (newest first) button beside Search sorts
+  the currently loaded results by publish date descending (toggle to restore);
+  subsequently loaded pages are sorted too.
+- **Auto-update notice.** Checks GitHub Releases at startup; a version badge
+  appears left of Settings when a newer release exists. Confirming the upgrade
+  prompt downloads the installer from the repo, installs it silently, and
+  relaunches the app.
 - **One click from any card into a channel.** The channel name under each card
   opens that channel's page: newest-first videos, 30 per page, infinite scroll.
 - **Built-in player.** 1440×900 playback; when a video ends it auto-closes and
@@ -188,7 +202,7 @@ Highlights:
 
 ### Quick Start
 
-**End users:** download `GoYouTube-Setup-v0.5.0.exe` from
+**End users:** download `GoYouTube-Setup-v0.5.1.exe` from
 [Releases](https://github.com/aneterw/GoYouTube/releases). The installer shows
 the LICENSE — clicking Next means you accept the license and disclaimer.
 Start GoYouTube, open Settings, paste your YouTube Data API key (create one at
@@ -249,29 +263,30 @@ cd frontend; npm run build; cd ..
 wails build -platform windows/amd64 -ldflags "-H windowsgui"
 ```
 
-**Windows installer (Inno Setup 6, version 0.5.0):**
+**Windows installer (Inno Setup 6, version 0.5.1):**
 
-The installer is prebuilt — download `GoYouTube-Setup-v0.5.0.exe` from
+The installer is prebuilt — download `GoYouTube-Setup-v0.5.1.exe` from
 [Releases](https://github.com/aneterw/GoYouTube/releases). To rebuild it
 yourself, install [Inno Setup 6](https://jrsoftware.org/isinfo.php) and run
 `iscc installer\GoYouTube.iss` (outputs
-`installer\output\GoYouTube-Setup-v0.5.0.exe`). The script uses
+`installer\output\GoYouTube-Setup-v0.5.1.exe`). The script uses
 `LICENSE.md` as the license page (user must accept), installs
 `build/bin/GoYouTube.exe` into Program Files, creates Start-menu and desktop
-shortcuts, and stamps version 0.5.0.
+shortcuts, and stamps version 0.5.1.
 
 **Publish to GitHub:**
 
 ```powershell
-gh release create v0.5.0 installer\output\GoYouTube-Setup-v0.5.0.exe --title "GoYouTube v0.5.0" --generate-notes
+gh release create v0.5.1 installer\output\GoYouTube-Setup-v0.5.1.exe --title "GoYouTube v0.5.1" --generate-notes
 ```
 
 ### Data & Privacy
 
 - One local SQLite file only: `%APPDATA%\GoYouTube\history.db` (search history
   + stored API key). Deleting it resets the app.
-- Network calls go only to `googleapis.com` (YouTube Data API) and
-  `youtube-nocookie.com` (player); the ad-free mpv mode additionally calls
+- Network calls go only to `googleapis.com` (YouTube Data API),
+  `youtube-nocookie.com` (player), `api.github.com` and `github.com` (update
+  check and auto-update); the ad-free mpv mode additionally calls
   `sponsor.ajay.app`.
 - No telemetry of any kind.
 

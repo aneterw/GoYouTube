@@ -1,4 +1,4 @@
-import { HistoryEntry, SearchResult } from "./types";
+import { HistoryEntry, SearchResult, UpdateInfo } from "./types";
 
 declare global {
   interface Window {
@@ -12,6 +12,8 @@ declare global {
           ClearHistory: () => Promise<void>;
           SaveAPIKey: (key: string) => Promise<void>;
           PlayExternalMPV: (videoId: string) => Promise<void>;
+          CheckUpdate: () => Promise<UpdateInfo>;
+          InstallUpdate: () => Promise<void>;
         };
       };
     };
@@ -29,4 +31,6 @@ export const api = {
   clearHistory: () => appApi()!.ClearHistory(),
   saveAPIKey: (key: string) => appApi()!.SaveAPIKey(key),
   playExternalMPV: (videoId: string) => appApi()!.PlayExternalMPV(videoId),
+  checkUpdate: () => appApi()!.CheckUpdate(),
+  installUpdate: () => appApi()!.InstallUpdate(),
 };

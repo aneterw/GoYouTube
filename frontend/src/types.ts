@@ -20,4 +20,12 @@ export interface HistoryEntry {
   createdAt: string;
 }
 
+export interface UpdateInfo {
+  currentVersion: string;
+  latestVersion: string;
+  assetName: string;
+  downloadURL: string;
+  hasUpdate: boolean;
+}
+
 export type ViewMode = "search" | "channel";
