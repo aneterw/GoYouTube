@@ -47,7 +47,7 @@ GoYouTube 是一個 Windows 桌面的 YouTube 搜尋客戶端，以 **Go + Wails
 **使用者（下載安裝包）**
 
 1. 到 [GitHub Releases](https://github.com/aneterw/GoYouTube/releases) 下載
-   `GoYouTube-Setup-v0.5.2.exe`。
+   `GoYouTube-Setup-v0.5.3.exe`。
 2. 執行安裝包。安裝過程會顯示授權條款（LICENSE），**點下一步即代表您已閱讀並
    同意授權條款與免責聲明**。
 3. 啟動 GoYouTube，右上角「設定」→ 貼上您的 YouTube Data API Key → 儲存。
@@ -121,19 +121,19 @@ cd frontend; npm run build; cd ..
 wails build -platform windows/amd64 -ldflags "-H windowsgui"
 ```
 
-**Windows 安裝包（Inno Setup 6，版本 v0.5.2）**
+**Windows 安裝包（Inno Setup 6，版本 v0.5.3）**
 
 安裝包已由維護者建置好，到 [GitHub Releases](https://github.com/aneterw/GoYouTube/releases)
-下載 `GoYouTube-Setup-v0.5.2.exe` 即可。若要自行重建，安裝
+下載 `GoYouTube-Setup-v0.5.3.exe` 即可。若要自行重建，安裝
 [Inno Setup 6](https://jrsoftware.org/isinfo.php) 後執行 `iscc installer\GoYouTube.iss`
-（輸出 `installer\output\GoYouTube-Setup-v0.5.2.exe`）。該腳本會：以
+（輸出 `installer\output\GoYouTube-Setup-v0.5.3.exe`）。該腳本會：以
 `LICENSE.md` 當授權頁（安裝時需同意）、把 `build/bin/GoYouTube.exe` 裝進
-Program Files、建開始選單與桌面捷徑、版本標為 v0.5.2。
+Program Files、建開始選單與桌面捷徑、版本標為 v0.5.3。
 
 **發佈到 GitHub Release**
 
 ```powershell
-gh release create v0.5.2 installer\output\GoYouTube-Setup-v0.5.2.exe --title "GoYouTube v0.5.2" --generate-notes
+gh release create v0.5.3 installer\output\GoYouTube-Setup-v0.5.3.exe --title "GoYouTube v0.5.3" --generate-notes
 ```
 
 ### 資料與隱私
@@ -214,7 +214,7 @@ Highlights:
 
 ### Quick Start
 
-**End users:** download `GoYouTube-Setup-v0.5.2.exe` from
+**End users:** download `GoYouTube-Setup-v0.5.3.exe` from
 [Releases](https://github.com/aneterw/GoYouTube/releases). The installer shows
 the LICENSE — clicking Next means you accept the license and disclaimer.
 Start GoYouTube, open Settings, paste your YouTube Data API key (create one at
@@ -275,21 +275,21 @@ cd frontend; npm run build; cd ..
 wails build -platform windows/amd64 -ldflags "-H windowsgui"
 ```
 
-**Windows installer (Inno Setup 6, version 0.5.2):**
+**Windows installer (Inno Setup 6, version 0.5.3):**
 
-The installer is prebuilt — download `GoYouTube-Setup-v0.5.2.exe` from
+The installer is prebuilt — download `GoYouTube-Setup-v0.5.3.exe` from
 [Releases](https://github.com/aneterw/GoYouTube/releases). To rebuild it
 yourself, install [Inno Setup 6](https://jrsoftware.org/isinfo.php) and run
 `iscc installer\GoYouTube.iss` (outputs
-`installer\output\GoYouTube-Setup-v0.5.2.exe`). The script uses
+`installer\output\GoYouTube-Setup-v0.5.3.exe`). The script uses
 `LICENSE.md` as the license page (user must accept), installs
 `build/bin/GoYouTube.exe` into Program Files, creates Start-menu and desktop
-shortcuts, and stamps version 0.5.2.
+shortcuts, and stamps version 0.5.3.
 
 **Publish to GitHub:**
 
 ```powershell
-gh release create v0.5.2 installer\output\GoYouTube-Setup-v0.5.2.exe --title "GoYouTube v0.5.2" --generate-notes
+gh release create v0.5.3 installer\output\GoYouTube-Setup-v0.5.3.exe --title "GoYouTube v0.5.3" --generate-notes
 ```
 
 ### Data & Privacy

@@ -127,13 +127,7 @@ func (a *App) InstallUpdate() error {
 	if err != nil {
 		return fmt.Errorf("下載最新版本失敗：%w", err)
 	}
-	currentExe, err := os.Executable()
-	if err != nil {
-		_ = os.Remove(installerPath)
-		return fmt.Errorf("取得程式路徑失敗：%w", err)
-	}
-	if err := a.updater.StartUpdate(installerPath, currentExe, os.Getpid()); err != nil {
-		_ = os.Remove(installerPath)
+	if err := a.updater.StartUpdate(installerPath); err != nil {
 		return fmt.Errorf("啟動更新程序失敗：%w", err)
 	}
 	return nil

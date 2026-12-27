@@ -3,17 +3,26 @@
 package updater
 
 import (
-	"os/exec"
-	"syscall"
+	"fmt"
+
+	"golang.org/x/sys/windows"
 )
 
-func startDetached(scriptPath string) error {
-	cmd := exec.Command("powershell.exe",
-		"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
-		"-WindowStyle", "Hidden", "-File", scriptPath)
-	cmd.SysProcAttr = &syscall.SysProcAttr{
-		HideWindow:    true,
-		CreationFlags: 0x00000008 | syscall.CREATE_NEW_PROCESS_GROUP,
+func launchInstaller(installerPath string) error {
+	verb, err := windows.UTF16PtrFromString("runas")
+	if err != nil {
+		return err
 	}
-	return cmd.Start()
+	file, err := windows.UTF16PtrFromString(installerPath)
+	if err != nil {
+		return err
+	}
+	args, err := windows.UTF16PtrFromString(installerArguments)
+	if err != nil {
+		return err
+	}
+	if err := windows.ShellExecute(0, verb, file, args, nil, windows.SW_SHOW); err != nil {
+		return fmt.Errorf("ShellExecute(runas) 失敗: %w", err)
+	}
+	return nil
 }

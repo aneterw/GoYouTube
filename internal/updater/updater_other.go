@@ -2,9 +2,8 @@
 
 package updater
 
-import "os/exec"
+import "fmt"
 
-func startDetached(scriptPath string) error {
-	cmd := exec.Command("pwsh", "-NoProfile", "-NonInteractive", "-File", scriptPath)
-	return cmd.Start()
+func launchInstaller(installerPath string) error {
+	return fmt.Errorf("自動更新僅支援 Windows：%s", installerPath)
 }

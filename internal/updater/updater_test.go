@@ -32,7 +32,7 @@ func TestCompareVersions(t *testing.T) {
 }
 
 func TestCheckAndDownload(t *testing.T) {
-	installerBytes := []byte("fake-installer-binary")
+	installerBytes := append([]byte("MZ"), []byte("fake-installer-binary")...)
 	var srv *httptest.Server
 	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
@@ -80,6 +80,21 @@ func TestCheckAndDownload(t *testing.T) {
 	}
 }
 
+func TestDownloadRejectsInvalidPE(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("<html>not an installer</html>"))
+	}))
+	defer srv.Close()
+
+	m := New("0.5.1")
+	m.HTTPClient = srv.Client()
+	m.TempDir = t.TempDir()
+	_, err := m.Download(context.Background(), &Info{DownloadURL: srv.URL, AssetName: "GoYouTube-Setup-v9.9.9.exe"})
+	if err == nil {
+		t.Fatal("expected error for non-PE download")
+	}
+}
+
 func TestCheckNoUpdate(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, `{"tag_name":"v0.5.1","assets":[{"name":"GoYouTube-Setup-v0.5.1.exe","browser_download_url":"http://example.invalid/x.exe"}]}`)
@@ -98,15 +113,8 @@ func TestCheckNoUpdate(t *testing.T) {
 	}
 }
 
-func TestBuildUpdaterScriptEscapesPaths(t *testing.T) {
-	script := buildUpdaterScript(`C:\Temp\it's a test\setup.exe`, `C:\Program Files\GoYouTube\GoYouTube.exe`, 1234)
-	if !strings.Contains(script, `C:\Temp\it''s a test\setup.exe`) {
-		t.Fatalf("installer path not escaped: %s", script)
-	}
-	if !strings.Contains(script, "$targetPid = 1234") {
-		t.Fatalf("pid missing from script")
-	}
-	if !strings.Contains(script, "/VERYSILENT") || !strings.Contains(script, "Start-Process -FilePath $installed") {
-		t.Fatalf("install/relaunch steps missing")
+func TestInstallerArguments(t *testing.T) {
+	if !strings.Contains(installerArguments, "/VERYSILENT") || !strings.Contains(installerArguments, "/CLOSEAPPLICATIONS") {
+		t.Fatalf("unexpected installer arguments: %s", installerArguments)
 	}
 }

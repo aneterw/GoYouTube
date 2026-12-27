@@ -1,6 +1,7 @@
 package updater
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -14,7 +15,10 @@ import (
 	"time"
 )
 
-const DefaultAPIURL = "https://api.github.com/repos/aneterw/GoYouTube/releases/latest"
+const (
+	DefaultAPIURL      = "https://api.github.com/repos/aneterw/GoYouTube/releases/latest"
+	installerArguments = "/VERYSILENT /NORESTART /SP- /NOCANCEL /CLOSEAPPLICATIONS"
+)
 
 type Info struct {
 	CurrentVersion string `json:"currentVersion"`
@@ -50,6 +54,17 @@ func New(currentVersion string) *Manager {
 	}
 }
 
+func logUpdate(format string, args ...any) {
+	dir := os.TempDir()
+	path := filepath.Join(dir, "GoYouTube-update.log")
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	fmt.Fprintf(f, "[%s] %s\n", time.Now().Format("2006-01-02 15:04:05"), fmt.Sprintf(format, args...))
+}
+
 func (m *Manager) apiURL() string {
 	if m.APIURL != "" {
 		return m.APIURL
@@ -61,7 +76,7 @@ func (m *Manager) httpClient() *http.Client {
 	if m.HTTPClient != nil {
 		return m.HTTPClient
 	}
-	return &http.Client{Timeout: 15 * time.Second}
+	return &http.Client{Timeout: 2 * time.Minute}
 }
 
 func (m *Manager) tempDir() string {
@@ -156,6 +171,7 @@ func (m *Manager) Check(ctx context.Context) (*Info, error) {
 	info := &Info{CurrentVersion: normalizeVersion(m.CurrentVersion)}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, m.apiURL(), nil)
 	if err != nil {
+		logUpdate("Check request error: %v", err)
 		return info, err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
@@ -163,25 +179,30 @@ func (m *Manager) Check(ctx context.Context) (*Info, error) {
 
 	resp, err := m.httpClient().Do(req)
 	if err != nil {
+		logUpdate("Check HTTP error: %v", err)
 		return info, err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
+		logUpdate("Check HTTP status: %d", resp.StatusCode)
 		return info, fmt.Errorf("GitHub API 錯誤 (HTTP %d)", resp.StatusCode)
 	}
 
 	var release githubRelease
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&release); err != nil {
+		logUpdate("Check decode error: %v", err)
 		return info, err
 	}
 
 	info.LatestVersion = normalizeVersion(release.TagName)
 	if info.LatestVersion == "" || CompareVersions(info.LatestVersion, info.CurrentVersion) <= 0 {
+		logUpdate("Check no update: current=%s latest=%s", info.CurrentVersion, info.LatestVersion)
 		return info, nil
 	}
 	info.AssetName, info.DownloadURL = selectAsset(release)
 	info.HasUpdate = info.DownloadURL != ""
+	logUpdate("Check update available: current=%s latest=%s asset=%s", info.CurrentVersion, info.LatestVersion, info.AssetName)
 	return info, nil
 }
 
@@ -191,19 +212,25 @@ func (m *Manager) Download(ctx context.Context, info *Info) (string, error) {
 	if info == nil || info.DownloadURL == "" {
 		return "", fmt.Errorf("找不到可下載的安裝包")
 	}
+	client := m.httpClient()
+	if m.HTTPClient == nil {
+		client = &http.Client{Timeout: 2 * time.Minute}
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, info.DownloadURL, nil)
 	if err != nil {
 		return "", err
 	}
 	req.Header.Set("User-Agent", "GoYouTube-Updater")
 
-	resp, err := m.httpClient().Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
+		logUpdate("Download HTTP error: %v", err)
 		return "", err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
+		logUpdate("Download HTTP status: %d", resp.StatusCode)
 		return "", fmt.Errorf("下載安裝包失敗 (HTTP %d)", resp.StatusCode)
 	}
 
@@ -223,6 +250,7 @@ func (m *Manager) Download(ctx context.Context, info *Info) (string, error) {
 	closeErr := f.Close()
 	if copyErr != nil {
 		_ = os.Remove(path)
+		logUpdate("Download copy error: %v", copyErr)
 		return "", copyErr
 	}
 	if closeErr != nil {
@@ -233,79 +261,30 @@ func (m *Manager) Download(ctx context.Context, info *Info) (string, error) {
 		_ = os.Remove(path)
 		return "", fmt.Errorf("安裝包檔案過大")
 	}
+	if n < 2 {
+		_ = os.Remove(path)
+		return "", fmt.Errorf("安裝包檔案損毀")
+	}
+	head, err := os.ReadFile(path)
+	if err != nil {
+		_ = os.Remove(path)
+		return "", err
+	}
+	if !bytes.HasPrefix(head, []byte("MZ")) {
+		_ = os.Remove(path)
+		logUpdate("Downloaded file is not a PE executable")
+		return "", fmt.Errorf("下載檔案不是有效的安裝包")
+	}
+	logUpdate("Downloaded %s (%d bytes) -> %s", info.DownloadURL, n, path)
 	return path, nil
 }
 
-func psQuote(s string) string {
-	return "'" + strings.ReplaceAll(s, "'", "''") + "'"
-}
-
-func buildUpdaterScript(installerPath, currentExe string, pid int) string {
-	return fmt.Sprintf(`$ErrorActionPreference = 'SilentlyContinue'
-$targetPid = %d
-$installer = %s
-$currentExe = %s
-for ($i = 0; $i -lt 60; $i++) {
-    if (-not (Get-Process -Id $targetPid -ErrorAction SilentlyContinue)) { break }
-    Start-Sleep -Milliseconds 500
-}
-$exitCode = -1
-$argsList = '/VERYSILENT','/NORESTART','/SP-','/NOCANCEL','/CLOSEAPPLICATIONS'
-try {
-    $p = Start-Process -FilePath $installer -ArgumentList $argsList -Verb RunAs -Wait -PassThru
-    $exitCode = $p.ExitCode
-} catch {
-    try {
-        $p = Start-Process -FilePath $installer -ArgumentList $argsList -Wait -PassThru
-        $exitCode = $p.ExitCode
-    } catch { $exitCode = -1 }
-}
-$installed = $null
-$keys = @(
-    'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\C7E3A5F2-9B41-4D8E-A6D2-3F5B8C1E0A77_is1',
-    'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\C7E3A5F2-9B41-4D8E-A6D2-3F5B8C1E0A77_is1',
-    'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\C7E3A5F2-9B41-4D8E-A6D2-3F5B8C1E0A77_is1'
-)
-foreach ($k in $keys) {
-    $prop = Get-ItemProperty -Path $k -ErrorAction SilentlyContinue
-    if ($prop -and $prop.InstallLocation) {
-        $candidate = Join-Path $prop.InstallLocation 'GoYouTube.exe'
-        if (Test-Path -LiteralPath $candidate) { $installed = $candidate; break }
-    }
-}
-if (-not $installed) {
-    foreach ($candidate in @("$env:ProgramFiles\GoYouTube\GoYouTube.exe", "${env:ProgramFiles(x86)}\GoYouTube\GoYouTube.exe", "$env:LOCALAPPDATA\Programs\GoYouTube\GoYouTube.exe")) {
-        if (Test-Path -LiteralPath $candidate) { $installed = $candidate; break }
-    }
-}
-if ($exitCode -eq 0 -and $installed) {
-    Start-Process -FilePath $installed
-} elseif ($currentExe -and (Test-Path -LiteralPath $currentExe)) {
-    Start-Process -FilePath $currentExe
-}
-Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue
-`, pid, psQuote(installerPath), psQuote(currentExe))
-}
-
-func (m *Manager) StartUpdate(installerPath, currentExe string, pid int) error {
-	script, err := os.CreateTemp(m.tempDir(), "GoYouTube-updater-*.ps1")
-	if err != nil {
+func (m *Manager) StartUpdate(installerPath string) error {
+	logUpdate("Launching installer: %s", installerPath)
+	if err := launchInstaller(installerPath); err != nil {
+		logUpdate("Launch installer error: %v", err)
 		return err
 	}
-	scriptPath := script.Name()
-	if _, err := script.WriteString(buildUpdaterScript(installerPath, currentExe, pid)); err != nil {
-		_ = script.Close()
-		_ = os.Remove(scriptPath)
-		return err
-	}
-	if err := script.Close(); err != nil {
-		_ = os.Remove(scriptPath)
-		return err
-	}
-
-	if err := startDetached(scriptPath); err != nil {
-		_ = os.Remove(scriptPath)
-		return err
-	}
+	logUpdate("Installer launched successfully")
 	return nil
 }

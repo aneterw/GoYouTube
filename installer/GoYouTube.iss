@@ -1,7 +1,7 @@
-; GoYouTube v0.5.2 — Inno Setup 6 installation script
+; GoYouTube v0.5.3 — Inno Setup 6 installation script
 ; Build: & "C:\Users\Aneter-MiniPC\AppData\Local\Programs\Inno Setup 6\ISCC.exe" installer\GoYouTube.iss
 #define MyAppName "GoYouTube"
-#define MyAppVersion "0.5.2"
+#define MyAppVersion "0.5.3"
 #define MyAppExe "GoYouTube.exe"
 #define MyAppPublisher "aneterw"
 #define MyAppURL "https://github.com/aneterw/GoYouTube"
@@ -40,7 +40,7 @@ Name: "{group}\Uninstall GoYouTube"; Filename: "{app}\unins000.exe"
 Name: "{autodesktop}\GoYouTube"; Filename: "{app}\{#MyAppExe}"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#MyAppExe}"; Description: "Run GoYouTube"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExe}"; Description: "Run GoYouTube"; Flags: nowait postinstall
 
 [UninstallDelete]
 ; Do NOT delete %APPDATA% user data; only clean the install directory
